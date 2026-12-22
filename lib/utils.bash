@@ -14,14 +14,8 @@ fail() {
   exit 1
 }
 
-# GITHUB_API_TOKEN / GITHUB_TOKEN lift the 60-req/hr unauthenticated rate limit
-# that shared-IP CI runners routinely hit. Real users pass neither and use the
-# anonymous path unchanged.
 gh_curl() {
-  local -a auth=()
-  local token="${GITHUB_API_TOKEN:-${GITHUB_TOKEN:-}}"
-  [ -n "$token" ] && auth=(-H "Authorization: token $token")
-  curl -fsSL "${auth[@]}" "$@"
+  curl -fsSL "$@"
 }
 
 # All release versions, one per line, `v`-stripped. `git ls-remote --tags`
@@ -42,11 +36,15 @@ sort_versions() {
 
 # The latest non-prerelease. /releases/latest excludes drafts and prereleases at
 # the source, so it is correct even once nub starts cutting prereleases (a plain
-# tag sort could not distinguish them).
+# tag sort could not distinguish them). The page redirects to that release's own;
+# GitHub's API knows the version too, but refuses an address after 60 anonymous
+# calls in an hour.
 latest_stable_version() {
-  gh_curl "https://api.github.com/repos/nubjs/nub/releases/latest" |
-    grep -oE '"tag_name":[[:space:]]*"[^"]+"' | head -n1 |
-    sed -E 's/.*"v?([^"]+)".*/\1/'
+  local version
+  version=$(gh_curl --head "$GH_REPO/releases/latest" |
+    sed -nE 's#^[Ll]ocation: .*/releases/tag/v([^[:space:]]+).*#\1#p' | tail -n1)
+  [ -n "$version" ] || fail "could not find the latest release at $GH_REPO/releases/latest"
+  echo "$version"
 }
 
 # Release-asset target for the current platform, mirroring nub's own install.sh:

@@ -49,10 +49,6 @@ nub 0.4.11
 
 Prebuilt releases exist for macOS (arm64, x64) and Linux (arm64, x64), including musl (Alpine). The plugin selects the right asset automatically and prefers the native arm64 build when a macOS shell is running under Rosetta 2. Windows is not supported (asdf is POSIX-only).
 
-## Rate limits
-
-`list-all` reads tags over `git` and needs no token. `latest-stable` calls the GitHub API; set `GITHUB_API_TOKEN` or `GITHUB_TOKEN` to avoid the unauthenticated rate limit on shared-IP CI runners.
-
 ## License
 
 [MIT](LICENSE)
